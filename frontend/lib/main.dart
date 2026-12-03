@@ -1,6 +1,5 @@
 import 'package:blog_app/providers/auth_provider.dart';
 import 'package:blog_app/providers/post_provider.dart';
-// 🟢 STEP 1: Import the notification provider
 import 'package:blog_app/providers/notification_provider.dart'; 
 import 'package:blog_app/screens/app_router.dart';
 import 'package:flutter/material.dart';

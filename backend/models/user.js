@@ -98,7 +98,7 @@ UserSchema.methods.generateJwtToken = function () {
   // 🟢 FIXED: "Bearer " concatenation removed. Returns only the pure token hash string.
   return jwt.sign(
     { id: this._id, email: this.email, name: this.name }, 
-    secretKey, 
+    process.env.SECRET, 
     { expiresIn: "7d" }
   );
 };
