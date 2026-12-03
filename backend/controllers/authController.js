@@ -24,65 +24,28 @@ const createNotificationHook = async (recipientId, senderId, type, postId) => {
   }
 };
 
-// 🟢 REGISTER A NEW USER & DISPATCH OTP (WITH DEV-MODE LOG FALLBACK)
-// 🟢 REGISTER A NEW USER & DISPATCH OTP (FINALISED ASYNC FIREWALL BYPASS)
+
 exports.register = async (req, res) => {
-  try {
-    const { name, email, password } = req.body;
-
-    if (!name || !email || !password) {
-      return res
-        .status(400)
-        .json({ success: false, msg: "Please provide all fields" });
+      try {
+      await sendEmail({
+        email: user.email,
+        subject: "Verify your account - The Curator",
+        message: `Your verification code is: ${otp}. It expires in 10 minutes.`,
+      });
+    } catch (err) {
+      console.error("OTP email failed:", err.message);
+      // Remove the half-created account so the user can retry with the same email
+      await User.deleteOne({ _id: user._id });
+      return res.status(502).json({
+        success: false,
+        msg: "Could not send the verification email. Please try again.",
+      });
     }
 
-    let user = await User.findOne({ email });
-    if (user) {
-      return res
-        .status(400)
-        .json({ success: false, msg: "User already exists with this email" });
-    }
-
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
-
-    user = new User({
-      name,
-      email,
-      password,
-      isVerified: false,
-      otpCode: otp,
-      otpExpires: otpExpires,
-    });
-
-    await user.save();
-
-    // 1. Fire email delivery to the background.
-    // .catch() keeps background connection errors from crashing your Node app.
-    sendEmail({
-      email: user.email,
-      subject: "Verify your account - The Curator",
-      message: `Your verification code is: ${otp}. It expires in 10 minutes.`,
-    }).catch((err) => {
-      console.log(
-        "ℹ️ Background email delivery timed out via Render firewall. Fallback active.",
-      );
-    });
-
-    // 2. Print token directly to Render console immediately
-    console.log(`🚀 [DEV MODE OTP BYPASS FOR ${user.email}] ➡️ ${otp} ⬅️`);
-
-    // 3. Respond immediately to Flutter in milliseconds (Bypasses the 10s timeout entirely!)
     return res.status(201).json({
       success: true,
-      msg: `[Dev Mode] Registration initiated! Use code ${otp} to verify your account.`,
+      msg: "Verification code sent to your email.",
     });
-  } catch (error) {
-    console.error(error);
-    return res
-      .status(500)
-      .json({ success: false, msg: "Server error during registration" });
-  }
 };
 // 🟢 VERIFY ACCOUNT OTP
 exports.verifyOtp = async (req, res) => {
