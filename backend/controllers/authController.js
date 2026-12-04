@@ -3,6 +3,7 @@ const Post = require("../models/post");
 const Notification = require("../models/Notification");
 const sendEmail = require("../utils/sendEmail");
 const { uploadToCloudinary } = require("../utils/cloudinaryStorage");
+const crypto = require("crypto");
 
 // 📦 INTERNAL HELPER HOOK
 // Moved to the top so your controller functions can reference it safely
@@ -26,7 +27,38 @@ const createNotificationHook = async (recipientId, senderId, type, postId) => {
 
 
 exports.register = async (req, res) => {
-      try {
+  try {
+    let { name, email, password } = req.body;
+
+    if (!name || !email || !password) {
+      return res
+        .status(400)
+        .json({ success: false, msg: "Please provide all fields" });
+    }
+
+    email = email.trim().toLowerCase();
+
+    let user = await User.findOne({ email });
+    if (user) {
+      return res
+        .status(400)
+        .json({ success: false, msg: "User already exists with this email" });
+    }
+
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
+
+    user = new User({
+      name,
+      email,
+      password,
+      isVerified: false,
+      otpCode: otp,
+      otpExpires,
+    });
+    await user.save();
+
+    try {
       await sendEmail({
         email: user.email,
         subject: "Verify your account - The Curator",
@@ -34,7 +66,6 @@ exports.register = async (req, res) => {
       });
     } catch (err) {
       console.error("OTP email failed:", err.message);
-      // Remove the half-created account so the user can retry with the same email
       await User.deleteOne({ _id: user._id });
       return res.status(502).json({
         success: false,
@@ -46,11 +77,18 @@ exports.register = async (req, res) => {
       success: true,
       msg: "Verification code sent to your email.",
     });
+  } catch (error) {
+    console.error("Register error:", error.message);
+    return res
+      .status(500)
+      .json({ success: false, msg: "Server error during registration" });
+  }
 };
+
 // 🟢 VERIFY ACCOUNT OTP
 exports.verifyOtp = async (req, res) => {
   try {
-    const { email, otpCode } = req.body;
+    let { email, otpCode } = req.body;
 
     if (!email || !otpCode) {
       return res.status(400).json({
@@ -58,6 +96,7 @@ exports.verifyOtp = async (req, res) => {
         msg: "Please enter your email and the verification code",
       });
     }
+    email = email.trim().toLowerCase();
 
     const user = await User.findOne({ email });
     if (!user) {

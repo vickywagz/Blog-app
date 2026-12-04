@@ -70,7 +70,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (result.success) {
       if (mounted) {
         // Navigates to your OTP verification view passing along the email
-        context.push('/otp-screen', extra: _emailController.text.trim());
+        context.push('/otp-screen', extra: _emailController.text.trim().toLowerCase);
       }
     } else {
       setState(() {
