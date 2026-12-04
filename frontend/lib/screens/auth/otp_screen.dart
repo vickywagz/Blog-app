@@ -122,6 +122,35 @@ class _OtpScreenState extends State<OtpScreen> {
     }
   }
 
+  bool _isResending = false;
+
+  Future<void> _resendCode() async {
+  if (!_canResend || _isResending) return;
+  setState(() => _isResending = true);
+
+  final result =
+      await context.read<AuthProvider>().resendAccountOtp(widget.username);
+
+  if (!mounted) return;
+  setState(() => _isResending = false);
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(result.message),
+      backgroundColor: result.success ? Colors.green : Colors.redAccent,
+      behavior: SnackBarBehavior.floating,
+    ),
+  );
+
+  if (result.success) {
+    for (var c in _controllers) {
+      c.clear();
+    }
+    _focusNodes[0].requestFocus();
+    _startTimer();
+  }
+}
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -222,7 +251,7 @@ class _OtpScreenState extends State<OtpScreen> {
                   ),
                   _canResend
                       ? GestureDetector(
-                          onTap: _startTimer,
+                          onTap: _resendCode,
                           child: const Text(
                             "Resend Now",
                             style: TextStyle(

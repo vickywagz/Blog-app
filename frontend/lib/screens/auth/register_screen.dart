@@ -12,7 +12,7 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
-  
+
   // 🟢 Added the missing field controllers to match your Mongoose schema
   late final TextEditingController _nameController;
   late final TextEditingController _emailController;
@@ -51,32 +51,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _handleRegistration() async {
-    setState(() {
-      _serverRegistrationError = null;
-    });
-
+    setState(() => _serverRegistrationError = null);
     if (!_formKey.currentState!.validate()) return;
 
+    final email = _emailController.text.trim().toLowerCase();
     final authProvider = context.read<AuthProvider>();
 
-    // 🟢 UPDATE: Pass the collected name and email to your provider method
-    // Note: Make sure your AuthProvider.register signature matches: register(name, email, password)
     final result = await authProvider.register(
       _nameController.text.trim(),
-      _emailController.text.trim().toLowerCase(),
+      email,
       _passwordController.text,
     );
 
+    if (!mounted) return;
+
     if (result.success) {
-      if (mounted) {
-        // Navigates to your OTP verification view passing along the email
-        context.push('/otp-screen', extra: _emailController.text.trim().toLowerCase);
-      }
-    } else {
-      setState(() {
-        _serverRegistrationError = result.message;
-      });
+      context.push('/otp-screen', extra: email);
+      return;
+    }
+
+    // Only "already exists" belongs under the email field; other errors go in a snackbar
+    if (result.message.toLowerCase().contains('already exists')) {
+      setState(() => _serverRegistrationError = result.message);
       _formKey.currentState!.validate();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result.message),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
@@ -152,7 +157,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       hintStyle: const TextStyle(color: Color(0xFFB2B7BD)),
                       filled: true,
                       fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 18,
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
@@ -190,7 +198,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       hintStyle: const TextStyle(color: Color(0xFFB2B7BD)),
                       filled: true,
                       fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 18,
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
@@ -200,7 +211,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       if (value == null || value.trim().isEmpty) {
                         return '* Required';
                       }
-                      if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value.trim())) {
+                      if (!RegExp(
+                        r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$',
+                      ).hasMatch(value.trim())) {
                         return 'Enter a valid email address';
                       }
                       return _serverRegistrationError; // Displays Atlas uniqueness error here if email exists
@@ -231,7 +244,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       hintStyle: const TextStyle(color: Color(0xFFB2B7BD)),
                       filled: true,
                       fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 18,
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
@@ -272,7 +288,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       hintStyle: const TextStyle(color: Color(0xFFB2B7BD)),
                       filled: true,
                       fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 18,
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
@@ -282,7 +301,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       if (value == null || value.isEmpty) {
                         return '* Required';
                       }
-                      if (_passwordController.text != _repasswordController.text) {
+                      if (_passwordController.text !=
+                          _repasswordController.text) {
                         return 'Passwords do not match';
                       }
                       return null;
@@ -300,7 +320,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF1F2328),
                         foregroundColor: Colors.white,
-                        disabledBackgroundColor: const Color(0xFF1F2328).withOpacity(0.6),
+                        disabledBackgroundColor: const Color(
+                          0xFF1F2328,
+                        ).withOpacity(0.6),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
@@ -333,7 +355,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     children: [
                       const Text(
                         'Already registered? ',
-                        style: TextStyle(fontSize: 14, color: Color(0xFF8A9097)),
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Color(0xFF8A9097),
+                        ),
                       ),
                       GestureDetector(
                         onTap: isLoading ? null : () => context.pop(),

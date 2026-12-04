@@ -433,4 +433,19 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
     return false;
   }
+
+  Future<AuthResult> resendAccountOtp(String email) async {
+  final response = await AuthService().resendOTP(email);
+  final data = response?.data;
+  if (response == null || data is! Map) {
+    return AuthResult(
+      success: false,
+      message: 'Could not reach the server. Please try again.',
+    );
+  }
+  return AuthResult(
+    success: data['success'] == true,
+    message: data['msg'] ?? 'Something went wrong.',
+  );
+}
 }

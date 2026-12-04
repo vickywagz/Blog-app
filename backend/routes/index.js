@@ -93,5 +93,6 @@ router.get("/getpostbyauthorid/:id", action.getPostbyAuthorId);
 router.get("/searchpost/:title", action.searchPost);
 router.delete("/deletepost/:id", action.deletePost);
 router.put("/updatepost/:id", action.updatePost);
+router.post("/resend-otp", authAction.resendOtp);
 
 module.exports = router;

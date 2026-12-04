@@ -230,4 +230,18 @@ class AuthService {
       return ex.response;
     }
   }
+
+  Future<Response?> resendOTP(String email) async {
+  try {
+    return await _dio.post(
+      '/resend-otp',
+      data: {'email': email},
+      options: Options(validateStatus: (s) => s != null && s < 600),
+    );
+  } on DioException catch (ex) {
+    return ex.response;
+  } catch (_) {
+    return null;
+  }
+}
 }

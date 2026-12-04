@@ -539,3 +539,54 @@ exports.login = async (req, res) => {
       .json({ success: false, msg: "Server error during authentication processing" });
   }
 };
+
+exports.resendOtp = async (req, res) => {
+  try {
+    let { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ success: false, msg: "Email is required" });
+    }
+    email = email.trim().toLowerCase();
+
+    const user = await User.findOne({ email });
+    // Same reply for unknown or already-verified emails, so nobody can probe which emails exist
+    if (!user || user.isVerified) {
+      return res.status(200).json({
+        success: true,
+        msg: "If the account exists, a new code has been sent.",
+      });
+    }
+
+    // Cooldown: the code was sent at (otpExpires - 10 min)
+    const sentAt = user.otpExpires ? user.otpExpires.getTime() - 10 * 60 * 1000 : 0;
+    if (Date.now() - sentAt < 45 * 1000) {
+      return res.status(429).json({
+        success: false,
+        msg: "Please wait a moment before requesting another code.",
+      });
+    }
+
+    user.otpCode = crypto.randomInt(100000, 1000000).toString();
+    user.otpExpires = new Date(Date.now() + 10 * 60 * 1000);
+    await user.save();
+
+    try {
+      await sendEmail({
+        email: user.email,
+        subject: "Your new verification code - The Curator",
+        message: `Your verification code is: ${user.otpCode}. It expires in 10 minutes.`,
+      });
+    } catch (err) {
+      console.error("Resend OTP email failed:", err.message);
+      return res.status(502).json({
+        success: false,
+        msg: "Could not send the email. Please try again.",
+      });
+    }
+
+    return res.status(200).json({ success: true, msg: "A new code has been sent." });
+  } catch (error) {
+    console.error("Resend OTP error:", error.message);
+    return res.status(500).json({ success: false, msg: "Server error" });
+  }
+};
