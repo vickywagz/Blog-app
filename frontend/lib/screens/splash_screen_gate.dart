@@ -1,8 +1,32 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-class SplashGateScreen extends StatelessWidget {
+class SplashGateScreen extends StatefulWidget {
   const SplashGateScreen({super.key});
+
+  @override
+  State<SplashGateScreen> createState() => _SplashGateScreenState();
+}
+
+class _SplashGateScreenState extends State<SplashGateScreen> {
+  bool _showHint = false;
+  Timer? _hintTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _hintTimer = Timer(const Duration(seconds: 6), () {
+      if (mounted) setState(() => _showHint = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _hintTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -75,6 +99,20 @@ class SplashGateScreen extends StatelessWidget {
                     strokeWidth: 2,
                     valueColor: AlwaysStoppedAnimation<Color>(
                       Color(0xFF0B3558),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+                AnimatedOpacity(
+                  opacity: _showHint ? 1 : 0,
+                  duration: const Duration(milliseconds: 400),
+                  child: Text(
+                    'Waking up the server. The first launch can take up to a minute.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: const Color(0xFF0B3558).withOpacity(0.6),
                     ),
                   ),
                 ),
