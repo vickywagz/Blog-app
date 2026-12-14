@@ -55,8 +55,8 @@ class _ProfilePictureUploadWidgetState extends State<ProfilePictureUploadWidget>
         CircleAvatar(
           radius: 50,
           backgroundColor: const Color(0xFFEAEAEA),
-          backgroundImage: user?.profileImage != null && user!.profileImage!.isNotEmpty
-              ? NetworkImage(user.profileImage!)
+                    backgroundImage: user != null && user.profilePicture.isNotEmpty
+              ? NetworkImage(user.profilePicture)
               : const NetworkImage('https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256'),
         ),
         

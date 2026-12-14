@@ -189,23 +189,27 @@ class AuthService {
     }
   }
 
-  /// 🟢 Multipart Media Upload Client Method
+  /// Multipart media upload for the profile picture
   Future<Response?> updateProfilePicture(File imageFile) async {
     try {
-      String fileName = imageFile.path.split('/').last;
+      final String fileName = imageFile.path.split('/').last;
 
-      FormData formData = FormData.fromMap({
-        'profileImage': await MultipartFile.fromFile(
+      final FormData formData = FormData.fromMap({
+        'image': await MultipartFile.fromFile(
           imageFile.path,
           filename: fileName,
         ),
       });
 
-      return await _dio.post(
+      final response = await _dio.patch(
         '/update-profile-picture',
         data: formData,
-        options: Options(headers: {'Content-Type': 'multipart/form-data'}),
+        options: Options(
+          validateStatus: (status) => status != null && status < 600,
+        ),
       );
+      print('Avatar upload -> ${response.statusCode}: ${response.data}');
+      return response;
     } on DioException catch (ex) {
       print('Multipart Upload API exception: ${ex.message}');
       return ex.response;
@@ -220,10 +224,7 @@ class AuthService {
     try {
       return await _dio.post(
         '/update-profile',
-        data: {
-          'name': name,
-          'bio': bio,
-        },
+        data: {'name': name, 'bio': bio},
       );
     } on DioException catch (ex) {
       print('Profile Text Update Exception: ${ex.message}');
@@ -232,16 +233,16 @@ class AuthService {
   }
 
   Future<Response?> resendOTP(String email) async {
-  try {
-    return await _dio.post(
-      '/resend-otp',
-      data: {'email': email},
-      options: Options(validateStatus: (s) => s != null && s < 600),
-    );
-  } on DioException catch (ex) {
-    return ex.response;
-  } catch (_) {
-    return null;
+    try {
+      return await _dio.post(
+        '/resend-otp',
+        data: {'email': email},
+        options: Options(validateStatus: (s) => s != null && s < 600),
+      );
+    } on DioException catch (ex) {
+      return ex.response;
+    } catch (_) {
+      return null;
+    }
   }
-}
 }

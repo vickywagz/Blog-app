@@ -366,29 +366,28 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  /// 🟢 FIXED: Switched from UserService to AuthService and replaced _setLoading() with explicit local flag state assignments
   Future<bool> uploadProfileImage(File file) async {
     _isLoading = true;
     notifyListeners();
 
-    Response? res = await AuthService().updateProfilePicture(file);
+    final Response? res = await AuthService().updateProfilePicture(file);
 
-    if (res != null && res.statusCode == 200) {
-      final newImageUrl = res.data['user']['profileImage'] ?? res.data['url'];
+    if (res != null &&
+        res.statusCode == 200 &&
+        res.data is Map &&
+        res.data['success'] == true) {
+      final String? newImageUrl = res.data['profilePicture'] as String?;
 
       if (_user != null && newImageUrl != null) {
-        // Fallback implementation if your model lacks a copyWith generator method
         _user = User(
           id: _user!.id,
           name: _user!.name,
-
           email: _user!.email,
           bio: _user!.bio,
-          profilePicture: _user!.profilePicture,
+          profilePicture: newImageUrl,
           isVerified: _user!.isVerified,
-          profileImage: newImageUrl, // Inject fresh asset string
+          profileImage: _user!.profileImage,
         );
-        notifyListeners();
       }
       _isLoading = false;
       notifyListeners();
@@ -435,17 +434,17 @@ class AuthProvider with ChangeNotifier {
   }
 
   Future<AuthResult> resendAccountOtp(String email) async {
-  final response = await AuthService().resendOTP(email);
-  final data = response?.data;
-  if (response == null || data is! Map) {
+    final response = await AuthService().resendOTP(email);
+    final data = response?.data;
+    if (response == null || data is! Map) {
+      return AuthResult(
+        success: false,
+        message: 'Could not reach the server. Please try again.',
+      );
+    }
     return AuthResult(
-      success: false,
-      message: 'Could not reach the server. Please try again.',
+      success: data['success'] == true,
+      message: data['msg'] ?? 'Something went wrong.',
     );
   }
-  return AuthResult(
-    success: data['success'] == true,
-    message: data['msg'] ?? 'Something went wrong.',
-  );
-}
 }

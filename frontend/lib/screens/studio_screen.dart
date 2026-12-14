@@ -12,7 +12,7 @@ class StudioScreen extends StatelessWidget {
     // 1. Get logged-in user details safely
     final authProvider = context.watch<AuthProvider>();
     final currentUserId = authProvider.user?.id ?? '';
-    final currentUserImage = authProvider.user?.profileImage ?? '';
+    final currentUserImage = authProvider.user?.profilePicture ?? '';
 
     // 2. Watch your central PostProvider cache collection
     final postProvider = context.watch<PostProvider>();
